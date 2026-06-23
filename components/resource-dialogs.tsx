@@ -1,0 +1,30 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { saveOffice, saveShift, saveWorkstation } from "@/app/actions/resources";
+import { initialActionState } from "@/app/actions/shared";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/submit-button";
+
+const selectClass = "h-8 w-full rounded-2xl border border-transparent bg-input/50 px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/30";
+function useClose(success: boolean, setOpen: (open: boolean) => void) { useEffect(() => { if (!success) return; const timer = window.setTimeout(() => setOpen(false), 0); return () => window.clearTimeout(timer); }, [success, setOpen]); }
+function Trigger({ edit, label }: { edit: boolean; label: string }) { return edit ? <Button variant="ghost" size="icon-sm" aria-label={`Edit ${label}`}><Pencil /></Button> : <Button><Plus /> Add {label.toLowerCase()}</Button>; }
+
+export function OfficeDialog({ office }: { office?: { id: string; code: string; name: string; address: string | null } }) {
+  const [open, setOpen] = useState(false); const [state, action] = useActionState(saveOffice, initialActionState); useClose(state.success, setOpen);
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Trigger edit={!!office} label={office?.name ?? "Office"} /></DialogTrigger><DialogContent><DialogHeader><DialogTitle>{office ? "Edit office" : "Add office"}</DialogTitle><DialogDescription>Offices contain their own floors, areas, seats, and PCs.</DialogDescription></DialogHeader><form action={action} className="space-y-4"><input type="hidden" name="id" value={office?.id ?? ""} /><div className="space-y-1.5"><Label>Code</Label><Input name="code" defaultValue={office?.code} placeholder="MKT" required /></div><div className="space-y-1.5"><Label>Name</Label><Input name="name" defaultValue={office?.name} required /></div><div className="space-y-1.5"><Label>Address</Label><Input name="address" defaultValue={office?.address ?? ""} /></div>{!state.success && state.message && <p className="text-sm text-destructive">{state.message}</p>}<DialogFooter><SubmitButton>{office ? "Save changes" : "Create office"}</SubmitButton></DialogFooter></form></DialogContent></Dialog>;
+}
+
+export function ShiftDialog({ shift }: { shift?: { id: string; name: string; startTime: string; endTime: string; isActive: boolean } }) {
+  const [open, setOpen] = useState(false); const [state, action] = useActionState(saveShift, initialActionState); useClose(state.success, setOpen);
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Trigger edit={!!shift} label={shift?.name ?? "Shift"} /></DialogTrigger><DialogContent><DialogHeader><DialogTitle>{shift ? "Edit shift" : "Add shift"}</DialogTitle><DialogDescription>Shifts define independent booking windows for the same seat.</DialogDescription></DialogHeader><form action={action} className="space-y-4"><input type="hidden" name="id" value={shift?.id ?? ""} /><div className="space-y-1.5"><Label>Name</Label><Input name="name" defaultValue={shift?.name} required /></div><div className="grid grid-cols-2 gap-4"><div className="space-y-1.5"><Label>Start</Label><Input name="startTime" type="time" defaultValue={shift?.startTime ?? "06:00"} required /></div><div className="space-y-1.5"><Label>End</Label><Input name="endTime" type="time" defaultValue={shift?.endTime ?? "15:00"} required /></div></div><div className="space-y-1.5"><Label>Status</Label><select name="isActive" defaultValue={String(shift?.isActive ?? true)} className={selectClass}><option value="true">Active</option><option value="false">Inactive</option></select></div>{!state.success && state.message && <p className="text-sm text-destructive">{state.message}</p>}<DialogFooter><SubmitButton>{shift ? "Save changes" : "Create shift"}</SubmitButton></DialogFooter></form></DialogContent></Dialog>;
+}
+
+export function WorkstationDialog({ workstation, seats }: { workstation?: { id: string; name: string; assetTag: string | null; seatId: string | null; notes: string | null }; seats: { id: string; seatCode: string; location: string }[] }) {
+  const [open, setOpen] = useState(false); const [state, action] = useActionState(saveWorkstation, initialActionState); useClose(state.success, setOpen);
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Trigger edit={!!workstation} label={workstation?.name ?? "Workstation"} /></DialogTrigger><DialogContent><DialogHeader><DialogTitle>{workstation ? "Edit workstation" : "Add workstation"}</DialogTitle><DialogDescription>One shared PC can be linked to one physical seat.</DialogDescription></DialogHeader><form action={action} className="space-y-4"><input type="hidden" name="id" value={workstation?.id ?? ""} /><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label>PC name</Label><Input name="name" defaultValue={workstation?.name} required /></div><div className="space-y-1.5"><Label>Asset tag</Label><Input name="assetTag" defaultValue={workstation?.assetTag ?? ""} /></div><div className="space-y-1.5 sm:col-span-2"><Label>Seat</Label><select name="seatId" defaultValue={workstation?.seatId ?? ""} className={selectClass}><option value="">Unassigned</option>{seats.map((seat) => <option key={seat.id} value={seat.id}>{seat.seatCode} · {seat.location}</option>)}</select></div><div className="space-y-1.5 sm:col-span-2"><Label>Notes</Label><Input name="notes" defaultValue={workstation?.notes ?? ""} /></div></div>{!state.success && state.message && <p className="text-sm text-destructive">{state.message}</p>}<DialogFooter><SubmitButton>{workstation ? "Save changes" : "Create workstation"}</SubmitButton></DialogFooter></form></DialogContent></Dialog>;
+}
